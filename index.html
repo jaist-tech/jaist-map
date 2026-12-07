@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja" data-palette="design">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>JAISTマップ</title>
+<!-- 表示モードの保存値を、描画前に反映する（ちらつき防止） -->
+<script>try{var d=document.documentElement,m=localStorage.getItem('map-mode2');if(m!=='auto')d.setAttribute('data-mode',m==='dark'?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="static/css/style.css">
+<link rel="stylesheet" href="static/css/jaist-palette.css">
+</head>
+<body>
+<div class="map-container">
+
+  <!-- Header（バスアプリ JAISTのりかえ と同じ作り：真ん中に名前、右に丸いアイコン） -->
+  <header>
+    <div class="header-side"></div>
+    <h1 class="header-center">JAISTマップ</h1>
+    <div class="header-side header-right">
+      <div class="mode-dropdown" id="mode-dropdown">
+        <button type="button" class="hdr-pill" id="mode-btn" aria-label="表示モード" aria-haspopup="true" aria-expanded="false" aria-controls="mode-menu">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <div class="mode-menu" id="mode-menu" hidden>
+          <div class="mode-menu-label">表示モード</div>
+          <button type="button" class="mode-option" data-v="auto"><span class="mode-check">✓</span>自動<span class="mode-sub">端末に合わせる</span></button>
+          <button type="button" class="mode-option" data-v="light"><span class="mode-check">✓</span>ライト</button>
+          <button type="button" class="mode-option" data-v="dark"><span class="mode-check">✓</span>ダーク</button>
+        </div>
+      </div>
+      <button type="button" class="hdr-btn" id="btn-login" style="display:none" onclick="doLogin()" aria-label="ログイン">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <!-- Map（検索・チャットボタン・場所選びのバーは地図の上に重ねる） -->
+    <div class="map-wrap">
+    <div id="map"></div>
+
+    <!-- 地図の上の検索 -->
+    <div class="map-search" role="search">
+      <input type="search" id="pin-search" placeholder="ピンを検索（名前・説明・タグ）" autocomplete="off" aria-label="ピンを検索"
+             role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list">
+      <div id="search-results" class="search-results" role="listbox" hidden></div>
+    </div>
+
+    <!-- 絞り込み中の帯（サイドバーを閉じていても、ピンが少ない理由が分かるように） -->
+    <div id="filter-bar" class="filter-bar" hidden>
+      <span id="filter-text"></span>
+      <button type="button" id="filter-clear">解除</button>
+    </div>
+
+    <!-- 読み込みに失敗したとき -->
+    <div id="load-error" class="load-error" role="alert" hidden>
+      <span>ピンを読み込めませんでした。</span>
+      <button type="button" onclick="location.reload()">再読み込み</button>
+    </div>
+
+    <!-- チャットボットへのリンク（右下の浮きボタン。URL は app.js の CHATBOT_URL） -->
+    <a id="chatbot-fab" class="chatbot-fab" target="_blank" rel="noopener noreferrer" aria-label="チャットボットを開く">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="currentColor"/></svg>
+      <span>チャット</span><span class="fab-badge">準備中</span>
+    </a>
+
+    <!-- ピンを追加する浮きボタン（右下の親指が届く位置。ゲストが押すと、ログインが必要と知らせる） -->
+    <button type="button" id="fab-add" class="fab-add" onclick="addPinClicked()" aria-label="ピンを追加">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z" fill="currentColor"/></svg>
+    </button>
+
+    <!-- 地図で場所を選ぶときのバー -->
+    <div id="pick-bar" class="pick-bar" style="display:none">
+      <span>地図をタップするかピンを動かして場所を決める</span>
+      <div>
+        <button class="btn-primary" onclick="finishPick(true)">ここにする</button>
+        <button onclick="finishPick(false)">やめる</button>
+      </div>
+    </div>
+    </div>
+
+    <!-- 一覧タブ（地図の上に重ねる） -->
+    <section id="tab-list" class="tab-panel" aria-label="一覧" hidden>
+      <div class="card">
+        <h2>ピン <span id="pin-count" class="count"></span></h2>
+        <div id="pin-list" class="pin-list"></div>
+      </div>
+      <div class="card">
+        <h2>タグで絞り込む</h2>
+        <input type="text" id="tag-search" placeholder="タグを探す" autocomplete="off" class="sidebar-search" aria-label="タグを探す">
+        <button id="btn-clear-tags" class="btn-clear" style="display:none">クリア</button>
+        <div id="tag-list" class="tag-list"></div>
+      </div>
+    </section>
+
+    <!-- 設定タブ -->
+    <section id="tab-settings" class="tab-panel" aria-label="設定" hidden>
+      <h2 class="visually-hidden">設定</h2>
+      
+      <div class="card settings-section readonly-note">
+        <h3>この地図について</h3>
+        <p>JAIST の学生がつくっている地図の、<b>見るだけの公開版</b>です。学内の版から自動で写しています（数分おき）。</p>
+        <p>ピンの追加・編集は、学内のネットワークから <a href="https://tech.jaist.ac.jp/map/" target="_blank" rel="noopener">学内の版</a> でできます。掲示板も学内からだけ開けます。</p>
+      </div>
+      
+      <div class="card settings-section account-card">
+      <div class="settings-row"><span class="settings-label">ユーザー名</span><span id="set-username" class="settings-value"></span></div>
+      <div class="settings-row"><span class="settings-label">権限</span><span id="set-role" class="settings-value"></span></div>
+      <div class="settings-row">
+        <span class="settings-label">アカウント</span>
+        <button type="button" id="set-login" onclick="doLogin()">ログイン</button>
+        <button type="button" id="set-logout" onclick="doLogout()">ログアウト</button>
+      </div>
+    </div>
+    <div class="card settings-section">
+      <h3>表示</h3>
+      <div class="settings-row">
+        <span class="settings-label">表示モード</span>
+        <div class="seg" id="seg-mode" role="group" aria-label="表示モード">
+          <button type="button" data-v="auto">自動</button><button type="button" data-v="light">ライト</button><button type="button" data-v="dark">ダーク</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <span class="settings-label">地図の種類</span>
+        <button type="button" id="btn-basemap-auto">表示モードに合わせる</button>
+      </div>
+      <div class="settings-hint">「自動」は端末の設定に従います。地図の種類は、地図の右上のボタンで選べます（選ぶと、その種類で固定されます）。</div>
+    </div>
+    <div class="card settings-section perm-card">
+      <h3>権限</h3>
+      <table class="perm-table">
+        <thead><tr><th>操作</th><th>ゲスト</th><th>ログイン中</th><th>管理者</th></tr></thead>
+        <tbody>
+          <tr><td>地図・ピン閲覧</td><td>○</td><td>○</td><td>○</td></tr>
+          <tr><td>URL・Plus Code から場所を取得</td><td>✗</td><td>○</td><td>○</td></tr>
+          <tr><td>ピン追加・編集</td><td>✗</td><td>○</td><td>○</td></tr>
+          <tr><td>ピン削除</td><td>✗</td><td>自分のみ</td><td>○</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    </section>
+  </div>
+
+  <!-- 下のタブ（バスアプリと同じ） -->
+  <nav id="bottom-nav" aria-label="画面の切り替え">
+    <div class="nav-inner">
+      <button type="button" class="active" data-tab="map" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        <span>マップ</span>
+      </button>
+      <button type="button" data-tab="list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/></svg>
+        <span>一覧</span>
+      </button>
+      <button type="button" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>設定</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- スマホ用のボトムシート（ピンの詳細。PC では Leaflet のポップアップを使う） -->
+<div id="sheet" class="sheet" role="dialog" aria-label="ピンの詳細" tabindex="-1">
+  <div class="sheet-head">
+    <div class="sheet-handle" id="sheet-handle"></div>
+    <button type="button" class="sheet-close" id="sheet-close" aria-label="閉じる">×</button>
+  </div>
+  <div id="sheet-body"></div>
+</div>
+
+<!-- Add Pin Modal -->
+<div id="modal-overlay" class="modal" style="display:none">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">ピンを追加</h2>
+
+    <div class="form-group">
+      <label for="input-url">場所 <span class="required">*</span></label>
+      <button type="button" class="btn-pick" onclick="startPick()">地図で場所を選ぶ</button>
+      <div class="form-hint">または Google Maps の URL から取得</div>
+      <div class="url-row">
+        <input type="text" id="input-url" placeholder="https://maps.app.goo.gl/…" autocomplete="off">
+        <button onclick="resolveUrl()">座標を取得</button>
+      </div>
+      <div id="coord-display" class="coord-display" style="display:none"></div>
+      <input type="hidden" id="input-lat">
+      <input type="hidden" id="input-lng">
+    </div>
+
+    <div class="form-group" id="pluscode-row" style="display:none">
+      <label for="input-pluscode">Plus Code</label>
+      <div class="url-row">
+        <input type="text" id="input-pluscode" placeholder="例: CJVH+77 白山市、石川県" autocomplete="off">
+        <button onclick="resolvePlusCode()">座標を取得</button>
+      </div>
+      <div class="form-hint">Google Mapsアプリの場所詳細に表示される Plus Code をタップするとコピーできます</div>
+    </div>
+
+    <div class="form-group">
+      <label for="input-title">タイトル <span class="required">*</span></label>
+      <input type="text" id="input-title" placeholder="場所の名前" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label for="input-description">説明</label>
+      <textarea id="input-description" rows="3" placeholder="メモや説明（任意）"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="input-tag">タグ</label>
+      <div class="tag-input-area" onclick="document.getElementById('input-tag').focus()">
+        <div id="tag-chips"></div>
+        <input type="text" id="input-tag" placeholder="タグを入力して Enter" autocomplete="off" maxlength="30">
+      </div>
+      <div id="tag-suggestions" class="tag-suggestions" style="display:none"></div>
+    </div>
+
+    <div class="form-group">
+      <label for="input-board-path">掲示板のページ <span class="optional">(任意)</span></label>
+      <input type="text" id="input-board-path" placeholder="例: places/jaist" autocomplete="off">
+      <div class="form-hint">掲示板のページの場所を入れると、このピンから口コミのページへ飛べます</div>
+    </div>
+
+    <div id="modal-error" class="error-message" style="display:none"></div>
+
+    <div class="modal-actions">
+      <button class="btn-primary" id="modal-submit-btn" onclick="submitPin()">追加</button>
+      <button onclick="hideModal()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>window.APP_BASE = "";</script>
+<script>window.MAP_READONLY = {"pinsUrl": "pins.json", "boardBase": "https://tech.jaist.ac.jp/board", "mainUrl": "https://tech.jaist.ac.jp/map/"};</script>
+<script src="static/js/app.js"></script>
+</body>
+</html>

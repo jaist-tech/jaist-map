@@ -1,0 +1,195 @@
+[
+ {
+  "id": "pin_030039dc",
+  "lat": 36.4442912,
+  "lng": 136.5924337,
+  "title": "JAIST",
+  "description": "JAISTの先端は\"先鋭 異端\"の先端らしいです(大嘘)",
+  "google_maps_url": "https://maps.app.goo.gl/TYUaoPKeBdYjmrov5",
+  "tags": [
+   "大学",
+   "研究"
+  ],
+  "board_path": "/",
+  "created_at": "2026-06-01"
+ },
+ {
+  "id": "pin_9ace37d1",
+  "lat": 36.4475608,
+  "lng": 136.6278262,
+  "title": "スワガット(SWAGAT)",
+  "description": "",
+  "google_maps_url": "https://maps.app.goo.gl/5BDSa4HXWsriZ6CS6",
+  "tags": [
+   "カレー"
+  ],
+  "board_path": "/ お役立ち情報/学外情報/食事処/カレー/鶴来周辺/スワガット(SWAGAT)",
+  "created_at": "2026-06-01"
+ },
+ {
+  "id": "pin_3bab4c36",
+  "lat": 36.4537046,
+  "lng": 136.6230726,
+  "title": "若竹",
+  "description": "炭水化物沢山",
+  "google_maps_url": "https://www.google.com/maps/place/%E8%8B%A5%E7%AB%B9/@36.4537089,136.6204977,17z/data=!3m1!4b1!4m6!3m5!1s0x5ff8489188cb480d:0x41b857bdbbdc861a!8m2!3d36.4537046!4d136.6230726!16s%2Fg%2F1tdh3qlh?entry=ttu&g_ep=EgoyMDI2MDYwMS4wIKXMDSoASAFQAw%3D%3D",
+  "tags": [
+   "ラーメン",
+   "カレー",
+   "お好み焼き"
+  ],
+  "board_path": "",
+  "created_at": "2026-06-03"
+ },
+ {
+  "id": "pin_dcb081f8",
+  "lat": 36.5626256,
+  "lng": 136.6203741,
+  "title": "魚がし食堂東力店",
+  "description": "お魚大好き定食がおすすめ",
+  "google_maps_url": "https://www.google.com/maps/place/%E9%AD%9A%E3%81%8C%E3%81%97%E9%A3%9F%E5%A0%82+%E6%9D%B1%E5%8A%9B%E5%BA%97/@36.5626256,136.6177992,17z/data=!3m1!4b1!4m6!3m5!1s0x5ff834949e9ae57f:0xe85f94c89c27982a!8m2!3d36.5626256!4d136.6203741!16s%2Fg%2F12qgcky92?entry=ttu&g_ep=EgoyMDI2MDUzMS4wIKXMDSoASAFQAw%3D%3D",
+  "tags": [
+   "定食",
+   "海鮮"
+  ],
+  "board_path": "",
+  "created_at": "2026-06-03"
+ },
+ {
+  "id": "pin_7ed805ea",
+  "lat": 36.4000471,
+  "lng": 136.4537842,
+  "title": "辻屋商店食堂 小松店",
+  "description": "安くておいしい",
+  "google_maps_url": "https://maps.app.goo.gl/WTzEAiKF6SFrke8T9",
+  "tags": [],
+  "board_path": "",
+  "created_at": "2026-06-11"
+ },
+ {
+  "id": "pin_7de2a08f",
+  "lat": 36.4232048,
+  "lng": 136.4776199,
+  "title": "ジョイフル小松店",
+  "description": "唐揚げ！",
+  "google_maps_url": "https://maps.app.goo.gl/XfYfGLpUykmnq6ML8",
+  "tags": [],
+  "board_path": "",
+  "created_at": "2026-06-11"
+ },
+ {
+  "id": "pin_225a22eb",
+  "lat": 36.4487047,
+  "lng": 136.6269332,
+  "title": "大屋醤油カフェ",
+  "description": "醤油のジェラートが美味しい！パフェおすすめです！\n秋前には営業再開だったと思います！",
+  "google_maps_url": "https://maps.app.goo.gl/RNCw6F5QWj5JCuh38",
+  "tags": [
+   "カフェ"
+  ],
+  "board_path": "お役立ち情報/学外情報/食事処/カフェ/大屋醤油カフェ",
+  "created_at": "2026-06-11"
+ },
+ {
+  "id": "pin_6ef0f17d",
+  "lat": 36.4482892,
+  "lng": 136.6265011,
+  "title": "洋菓子　Haku",
+  "description": "ケーキが美味しい！くまちゃんの🍰もあるよ！",
+  "google_maps_url": "https://maps.app.goo.gl/S9owMyHy9mR8vNEw5",
+  "tags": [
+   "ケーキ"
+  ],
+  "board_path": "お役立ち情報/学外情報/専門店/甘味/鶴来周辺/洋菓子　Haku",
+  "created_at": "2026-06-11"
+ },
+ {
+  "id": "pin_cb552821",
+  "lat": 36.4527087,
+  "lng": 136.5942942,
+  "title": "中華料理 太閤",
+  "description": "",
+  "google_maps_url": "https://maps.app.goo.gl/SGwEtATnwkvMZNnk8",
+  "tags": [],
+  "board_path": "",
+  "created_at": "2026-06-11"
+ },
+ {
+  "id": "pin_5321bcf6",
+  "lat": 36.4449653,
+  "lng": 136.589964,
+  "title": "やすらぎ館 Yuu Yuu",
+  "description": "",
+  "google_maps_url": "https://maps.app.goo.gl/ng7Y1VdE8FpyAPCFA",
+  "tags": [
+   "定食"
+  ],
+  "board_path": "お役立ち情報/学外情報/食事処/定食/JAIST周辺/yuyu",
+  "created_at": "2026-06-21"
+ },
+ {
+  "id": "pin_29ca828c",
+  "lat": 36.443937,
+  "lng": 136.5943507,
+  "title": "ファミリーマート 北陸先端大学／Ｓ店",
+  "description": "",
+  "google_maps_url": "https://maps.app.goo.gl/iK1ELum8gvZ6m5XL8",
+  "tags": [
+   "コンビニ"
+  ],
+  "board_path": "意見箱/ファミマ",
+  "created_at": "2026-06-21"
+ },
+ {
+  "id": "pin_7f4611b7",
+  "lat": 36.5065544,
+  "lng": 136.5311356,
+  "title": "北野食堂",
+  "description": "白山トレインパークに遊びに行った際のお昼ご飯として利用。少しクセのある店主の方が長年営んできた人情味あふれるお店です。基本的にどのメニューも1000円程度でお腹がはち切れるぐらい量があって味も絶品！店主の方も非常に優しく最高の体験でした。",
+  "google_maps_url": "https://maps.app.goo.gl/hagSBQkwxmryp7a2A",
+  "tags": [
+   "定食"
+  ],
+  "board_path": "お役立ち情報/学外情報/食事処/定食/北野食堂",
+  "created_at": "2026-06-22"
+ },
+ {
+  "id": "pin_7bcdbbc1",
+  "lat": 36.481909,
+  "lng": 136.577027,
+  "title": "牛乳村夢番地",
+  "description": "どデカソフトクリームやジェラートが食べられます\n地産の牛乳を使っていてとても濃厚でおいしいです",
+  "google_maps_url": "https://maps.app.goo.gl/1yHJvQsFfAZqQUUf6",
+  "tags": [
+   "スイーツ"
+  ],
+  "board_path": "お役立ち情報/学外情報/専門店/甘味/牛乳村夢番地",
+  "created_at": "2026-06-22"
+ },
+ {
+  "id": "pin_aea425e8",
+  "lat": 36.5323103,
+  "lng": 136.6241645,
+  "title": "かあさんの家",
+  "description": "ほとんどの定食が600円程度で食べられるのに、美味しくて満足できる令和には存在してはいけないレベルの優良店！\n本気で全て美味しいです。",
+  "google_maps_url": "https://maps.app.goo.gl/Zh7Ytdzi4sGU21Ry9",
+  "tags": [
+   "定食"
+  ],
+  "board_path": "お役立ち情報/学外情報/食事処/定食/かあさんの家",
+  "created_at": "2026-06-22"
+ },
+ {
+  "id": "pin_d3f22309",
+  "lat": 36.5603425,
+  "lng": 136.6519923,
+  "title": "中華料理 昇龍 金沢店",
+  "description": "本格的な四川料理や中華料理などたくさんのメニューを割と安価に楽しむことができます。全ての料理が美味しいですが、特に焼きそばが絶品！近くにバーやクラブなども多く、営業時間が深夜遅く(4時ごろ)までなのもすごい",
+  "google_maps_url": "https://maps.app.goo.gl/HqyLNwbcufnurovW9",
+  "tags": [
+   "中華"
+  ],
+  "board_path": "お役立ち情報/学外情報/食事処/中華/中華料理 昇龍 金沢店",
+  "created_at": "2026-06-22"
+ }
+]

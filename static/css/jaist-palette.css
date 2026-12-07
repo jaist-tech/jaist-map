@@ -1,0 +1,240 @@
+/* ============================================================================
+   JAIST の配色（マップ・掲示板・掲示板の管理画面で共通。元は ~/GitHub/AI駆動/design/）
+   JAIST VI Guidelines v1.1（2026-09-17）に沿う。
+
+   <html data-palette="…"> で切り替える（無し＝今の色＝バスアプリ JAISTのりかえ の色）。
+     jaist  … JAIST色。画面の作りはそのまま、色だけ大学の色にする
+     design … JAISTデザイン。色に加えて、書体・形・三角形の模様までガイドラインに寄せる
+
+   色の使い分け（ガイドライン p.4・p.10）
+     JAIST BLUE #00AFFF … ブランドの色。白い文字を載せると 2.4:1 で読めないので、
+                           文字の地には使わず、帯・線・印・模様・暗い文字を載せる面に使う
+     JAIST DARK BLUE #005BAD … ボタン・リンク・選択中（白い文字で 6.8:1）
+     GREEN #5EC6D2 / PINK #BE98C4 / GRAY #98A7BB … タグ・補助・面の淡い色（10〜40%）
+   ロゴは使わない（手元に正式なデータが無く、書体で作り直すのはガイドライン p.11 で禁止）。
+   ============================================================================ */
+
+/* ── JAIST色：ライト ── */
+:root:is([data-palette="jaist"], [data-palette="design"]) {
+  --jb: #00AFFF; --jdb: #005BAD; --jg: #5EC6D2; --jp: #BE98C4; --jgr: #98A7BB;
+  --b1: #FFFFFF;
+  --b2: #F5F6F8;            /* GRAY 10% */
+  --b3: #EAEDF1;            /* GRAY 20% */
+  --bc: #16181D;            /* BLACK を少しだけやわらげた文字色（17.8:1） */
+  --p: #005BAD; --pc: #FFFFFF; --pt: #005BAD; --pb: #005BAD;
+  --n: #005BAD; --nc: #FFFFFF;
+  --muted: #5B6675;         /* GRAY を暗くした補助の文字（5.8:1） */
+  --line: #D6DCE4;          /* GRAY 40% */
+  --line-strong: #6F7C8F;   /* 入力欄の枠（4.2:1） */
+  --hdr: #00AFFF;           /* ヘッダーは JAIST BLUE の帯 */
+  --hdr-c: #0B1F33;         /* その上の文字は濃い紺黒（6.8:1）。白は 2.4:1 で読めない */
+  --soft: #E6F7FF;          /* JAIST BLUE 10% */
+  --hover: rgba(0, 91, 173, 0.07);
+  --ring: #00AFFF;
+}
+/* ── JAIST色：ダーク ── */
+@media (prefers-color-scheme: dark) {
+  :root:is([data-palette="jaist"], [data-palette="design"]):not([data-mode="light"]) {
+    --b1: #1C2026; --b2: #14171C; --b3: #262B33; --bc: #E8ECF2;
+    --p: #33BFFF; --pt: #5CCBFF; --pb: #0070C9; --pc: #FFFFFF;
+    --n: #262B33; --nc: #E8ECF2;
+    --muted: #9AA6B6; --line: #3A414B; --line-strong: #7A8699;
+    --hdr: #005BAD; --hdr-c: #FFFFFF;
+    --soft: rgba(0, 175, 255, 0.12); --hover: rgba(0, 175, 255, 0.10);
+  }
+}
+:root:is([data-palette="jaist"], [data-palette="design"])[data-mode="dark"] {
+  --b1: #1C2026; --b2: #14171C; --b3: #262B33; --bc: #E8ECF2;
+  --p: #33BFFF; --pt: #5CCBFF; --pb: #0070C9; --pc: #FFFFFF;
+  --n: #262B33; --nc: #E8ECF2;
+  --muted: #9AA6B6; --line: #3A414B; --line-strong: #7A8699;
+  --hdr: #005BAD; --hdr-c: #FFFFFF;
+  --soft: rgba(0, 175, 255, 0.12); --hover: rgba(0, 175, 255, 0.10);
+}
+
+/* JAIST色でも、ヘッダーの下に JAIST BLUE の細い線を引いて「空」の色を見せる（ダークのとき） */
+:root[data-palette="jaist"] header { box-shadow: inset 0 -3px 0 var(--jb); }
+:root[data-palette="jaist"] :focus-visible { outline-color: var(--ring); }
+
+/* ============================================================================
+   JAISTデザイン（data-palette="design"）
+   ============================================================================ */
+:root[data-palette="design"] {
+  --hdr: #FFFFFF; --hdr-c: #16181D;
+  --r-field: 4px;           /* 角はシャープに（ロゴの 60° のカットに合わせる） */
+  --r-box: 6px;
+  --cut: 7px;               /* ボタンの右上を 60° で落とす幅（高さは ×1.73） */
+  --font-jaist: "DIN Next", "DIN Next LT Pro", "游ゴシック体", YuGothic, "游ゴシック Medium", "Yu Gothic Medium", "游ゴシック", "Yu Gothic", "Hiragino Sans", Meiryo, sans-serif;
+  --font-num: "DIN Next", "DIN Next LT Pro", "DIN Alternate", "游ゴシック体", YuGothic, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="design"]:not([data-mode="light"]) { --hdr: #1C2026; --hdr-c: #E8ECF2; }
+}
+:root[data-palette="design"][data-mode="dark"] { --hdr: #1C2026; --hdr-c: #E8ECF2; }
+
+/* 書体：和文は游ゴシック、欧文は DIN Next（無ければ游ゴシック）。游ゴシックは細いので 500 を基本に */
+:root[data-palette="design"] body,
+:root[data-palette="design"] :is(button, input, select, textarea) {
+  font-family: var(--font-jaist);
+}
+:root[data-palette="design"] body { font-weight: 500; letter-spacing: 0.02em; font-feature-settings: "palt" 1; }
+
+/* ヘッダー：白い面＋上に JAIST BLUE の帯、右端に三角形の模様、下に細い線 */
+:root[data-palette="design"] header {
+  position: relative;
+  background: var(--hdr);
+  color: var(--hdr-c);
+  border-top: 4px solid var(--jb);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+:root[data-palette="design"] header::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: min(300px, 34vw);
+  background: url("../img/jaist-band.svg") right center / auto 100% no-repeat;
+  pointer-events: none; z-index: 0; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40%); mask-image: linear-gradient(to right, transparent, #000 40%);
+}
+:root[data-palette="design"] header > * { position: relative; z-index: 1; }
+:root[data-palette="design"] header :is(h1, .header-center) { font-weight: 700; letter-spacing: 0.08em; }
+/* ヘッダーの中のボタン：白地の上なので、枠のある四角いボタンに */
+:root[data-palette="design"] header :is(.hdr-pill, .user-info button, .notif-bell, .header-actions button) {
+  background: var(--b1); color: var(--hdr-c);
+  border: 1px solid var(--line-strong); border-radius: var(--r-field); opacity: 1;
+}
+@media (hover: hover) {
+  :root[data-palette="design"] header :is(.hdr-pill, .user-info button, .notif-bell, .header-actions button):hover { background: var(--soft); border-color: var(--p); }
+}
+:root[data-palette="design"] header nav a { color: var(--hdr-c); border-radius: var(--r-field); }
+:root[data-palette="design"] header nav a.active { color: var(--p); background: var(--soft); border-bottom: 2px solid var(--jb); }
+:root[data-palette="design"] .user-info .mode-menu .mode-option,
+:root[data-palette="design"] .mode-menu .mode-option { border-radius: 0; }
+
+/* 面：背景は GRAY 10%。右下に三角形の模様（Sample 2）を淡く敷く */
+:root[data-palette="design"] body {
+  background-color: var(--b2);
+  background-image: url("../img/jaist-corner-soft.svg");
+  background-repeat: no-repeat;
+  background-position: right bottom;
+  background-size: min(560px, 60vw) auto;
+  background-attachment: fixed;
+}
+:root[data-palette="design"] :is(.board-container, .main-content, main.content, .admin-container, .login-container) { background: transparent; }
+/* マップの一覧・設定は地図の上に重なる面なので、透かさずに面そのものに模様を敷く */
+:root[data-palette="design"] .tab-panel { background: var(--b2) url("../img/jaist-corner.svg") right bottom / min(560px, 60vw) auto no-repeat; }
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="design"]:not([data-mode="light"]) body { background-blend-mode: soft-light; }
+  :root[data-palette="design"]:not([data-mode="light"]) header::after { opacity: 0.55; }
+}
+:root[data-palette="design"][data-mode="dark"] body { background-blend-mode: soft-light; }
+:root[data-palette="design"][data-mode="dark"] header::after { opacity: 0.55; }
+
+/* 角：全体にシャープ。丸いままにするのは丸い部品（浮いたボタン・地図の部品・ピン）だけ */
+:root[data-palette="design"] :is(button, .btn, input, select, textarea, .chip, .reaction-pill, .role-badge, .badge, .page-current, .seg):not(.fab-add):not(.hdr-btn):not(.leaflet-container *):not(.mode-option) {
+  border-radius: var(--r-field);
+}
+:root[data-palette="design"] :is(.item, .card, .panel, .section, .modal-content, .login-box, .notif-panel, .comment-item, .pin-list-item, .settings-section, .file-view, .user-item, .request-item, .list-item, .member-item, .sheet, .mode-menu, .reaction-picker, .search-results, .info-box) {
+  border-radius: var(--r-box);
+}
+
+/* 主ボタン：右上を 60° で落とした形（ロゴの A と同じ角度）。影は付けない */
+:root[data-palette="design"] :is(.btn-primary, .login-primary, .fab-add-label) {
+  background: var(--pb); color: var(--pc); border-color: var(--pb);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% calc(var(--cut) * 1.732), 100% 100%, 0 100%);
+  font-weight: 700; letter-spacing: 0.06em;
+}
+@media (hover: hover) {
+  :root[data-palette="design"] :is(.btn-primary, .login-primary):hover { background: color-mix(in srgb, var(--pb) 85%, #000); filter: none; }
+}
+
+/* カード：左上に JAIST BLUE の小さな三角形の印。上の線を細く */
+:root[data-palette="design"] :is(.item, .card, .panel, .login-box, .settings-section, .user-item, .request-item) {
+  position: relative; box-shadow: none; border: 1px solid var(--line);
+}
+:root[data-palette="design"] :is(.item, .card, .panel, .login-box)::before {
+  content: ""; position: absolute; top: -1px; left: -1px; width: 12px; height: 10.4px;
+  background: var(--jb);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  border-top-left-radius: var(--r-box);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  :root[data-palette="design"] :is(.item, .user-item, .request-item, .pin-list-item):hover { border-color: var(--jb); }
+}
+
+/* 見出し：ガイドラインの章見出しと同じ「文字＋下に 1px の線」。頭に ▶ ではなく 60° の三角形の印 */
+:root[data-palette="design"] :is(.panel-header, .card > h2, .list-header h2, .settings-section h3, .modal-content h2, .modal-content h3, .login-box h1, .tree-view-section h3, .sidebar h3) {
+  font-weight: 700; letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--bc);
+  padding-bottom: 6px;
+}
+/* 三角の印は背景として描く（見出しが横並びの箱でも、題の位置がずれない） */
+:root[data-palette="design"] :is(.panel-header, .card > h2, .list-header h2, .modal-content h2, .login-box h1) {
+  padding-left: 1.05em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8.66'%3E%3Cpolygon points='5,0 10,8.66 0,8.66' fill='%2300AFFF'/%3E%3C/svg%3E") left 0.42em / 0.62em auto no-repeat;
+}
+
+/* 選択中・現在地：JAIST BLUE の線で示す */
+:root[data-palette="design"] .page-current { background: var(--pb); color: var(--pc); border-color: var(--pb); }
+:root[data-palette="design"] #bottom-nav button[aria-current="page"],
+:root[data-palette="design"] #bottom-nav button.active { box-shadow: inset 0 3px 0 var(--jb); }
+
+/* リンク：濃い青、下線は細く少し離す */
+:root[data-palette="design"] a:not(header a):not(.leaflet-container a) { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* 入力欄：枠は 3:1 以上、選んだときは JAIST BLUE */
+:root[data-palette="design"] :is(input, select, textarea):focus { border-color: var(--jb); outline: 2px solid color-mix(in srgb, var(--jb) 35%, transparent); outline-offset: 0; }
+:root[data-palette="design"] :focus-visible { outline-color: var(--jb); }
+
+/* 数字（日付・件数）は DIN に寄せる */
+:root[data-palette="design"] :is(.notif-meta, .tag-count, .page-current, .pagination, .item-meta, .coord-display) { font-family: var(--font-num); }
+
+/* トースト：濃い青に JAIST BLUE の線 */
+:root[data-palette="design"] #toast { border-left: 4px solid var(--jb); border-radius: var(--r-field); }
+
+/* 役割のバッジ：パレットの色の淡い面に文字（管理者＝PINK、ログイン＝BLUE、ゲスト＝GRAY） */
+:root:is([data-palette="jaist"], [data-palette="design"]) :is(.role-admin) { color: #7A4C82; border-color: #BE98C4; background: #F8F5F9; }
+:root:is([data-palette="jaist"], [data-palette="design"]) :is(.role-auth) { color: #005BAD; border-color: #66CFFF; background: #E6F7FF; }
+:root:is([data-palette="jaist"], [data-palette="design"]) :is(.role-anony) { color: #4F5B6B; border-color: #ADB9C9; background: #F5F6F8; }
+:root:is([data-palette="jaist"], [data-palette="design"]) header .user-info :is(.role-admin, .role-auth, .role-anony) { background: transparent; color: var(--hdr-c); border-color: currentColor; }
+
+/* ── 配色の切り替え（表示モードのメニューの中に足す。palette.js が作る） ── */
+.palette-sep { height: 1px; background: var(--line); margin: 4px 0; }
+.palette-inline {
+  position: fixed; left: 12px; bottom: 12px; z-index: 4000;
+  display: inline-flex; gap: 0; background: var(--b1); border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden;
+  box-shadow: var(--shadow-lg); font-size: 0.75rem;
+}
+.palette-inline::before { content: "配色"; align-self: center; padding: 0 8px 0 10px; color: var(--muted); font-size: 0.7rem; }
+.palette-inline button { all: unset; cursor: pointer; padding: 6px 10px; color: var(--bc); white-space: nowrap; font-size: 0.75rem; }
+.palette-inline button:focus-visible { outline: 2px solid var(--ring, var(--p)); outline-offset: -2px; }
+.palette-inline button.on { background: var(--soft); color: var(--pt); font-weight: 700; }
+:root[data-palette="design"] .palette-inline { border-radius: var(--r-field); }
+:root[data-palette="design"] .palette-inline button.on { background: var(--soft); color: var(--p); }
+.mode-menu:has(.palette-option) { min-width: 248px; }
+.mode-menu .mode-option { white-space: nowrap; }
+
+/* 掲示板の通知のベル（絵文字を白くしている）：白い面の上では黒く */
+:root[data-palette="design"] header .notif-bell-icon { filter: grayscale(1) brightness(0.35); }
+:root[data-palette="jaist"] header .notif-bell-icon { filter: grayscale(1) brightness(0.25); }
+@media (prefers-color-scheme: dark) { :root:is([data-palette="jaist"], [data-palette="design"]):not([data-mode="light"]) header .notif-bell-icon { filter: grayscale(1) brightness(2.2); } }
+:root:is([data-palette="jaist"], [data-palette="design"])[data-mode="dark"] header .notif-bell-icon { filter: grayscale(1) brightness(2.2); }
+/* JAIST色：ヘッダーのボタンは半透明にしない（濃い青の上で 4.5:1 を保つ） */
+:root[data-palette="jaist"] header :is(.user-info button, .notif-bell, .hdr-pill, .header-actions button) { opacity: 1; }
+/* 役割のバッジ：ダークでは淡い面をやめて、線と明るい文字に */
+@media (prefers-color-scheme: dark) {
+  :root:is([data-palette="jaist"], [data-palette="design"]):not([data-mode="light"]) .role-admin { color: #DCC5E0; border-color: #BE98C4; background: transparent; }
+  :root:is([data-palette="jaist"], [data-palette="design"]):not([data-mode="light"]) .role-auth { color: #99DFFF; border-color: #33BFFF; background: transparent; }
+  :root:is([data-palette="jaist"], [data-palette="design"]):not([data-mode="light"]) .role-anony { color: #C1CAD6; border-color: #98A7BB; background: transparent; }
+}
+:root:is([data-palette="jaist"], [data-palette="design"])[data-mode="dark"] .role-admin { color: #DCC5E0; border-color: #BE98C4; background: transparent; }
+:root:is([data-palette="jaist"], [data-palette="design"])[data-mode="dark"] .role-auth { color: #99DFFF; border-color: #33BFFF; background: transparent; }
+:root:is([data-palette="jaist"], [data-palette="design"])[data-mode="dark"] .role-anony { color: #C1CAD6; border-color: #98A7BB; background: transparent; }
+
+/* JAISTデザイン：マップのピンの追加（右下の＋、追加の画面の「追加」、場所を選ぶバーの「ここにする」）は JAIST BLUE（p.4）。
+   白い文字は 2.4:1 で読めないので、濃い紺黒の文字（6.8:1） */
+:root[data-palette="design"] :is(.fab-add, #modal-submit-btn, .pick-bar .btn-primary) {
+  background: #00AFFF; color: #0B1F33; border-color: #00AFFF; font-weight: 700;
+}
+@media (hover: hover) {
+  :root[data-palette="design"] :is(.fab-add, #modal-submit-btn, .pick-bar .btn-primary):hover { background: #33BFFF; border-color: #33BFFF; }
+}
