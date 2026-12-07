@@ -70,7 +70,6 @@ function setMode(v) {
   else document.documentElement.removeAttribute('data-mode');
   try { localStorage.setItem('map-mode2', v); } catch (e) { /* 保存できなくても切り替わる */ }
   renderDisplaySettings();
-  applyDefaultBasemap();
 }
 function renderDisplaySettings() {
   [['seg-mode', currentMode()]].forEach(([id, cur]) => {
@@ -81,7 +80,6 @@ function renderDisplaySettings() {
     });
   });
   document.querySelectorAll('#mode-menu .mode-option:not(.palette-option)').forEach(b => b.classList.toggle('on', b.dataset.v === currentMode()));
-  document.getElementById('btn-basemap-auto').disabled = !savedBasemap();
 }
 
 // ── State ──────────────────────────────────────────────
@@ -111,53 +109,45 @@ const map = L.map('map', { zoomControl: true }).setView(startView.center, startV
 // 地図の種類。選んだものは localStorage に覚える（OS がダークで未選択ならダーク地図）
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>';
+// 「やわらか」：オープンフリーマップのベクトル地図（キー・回数制限なし）。地名は日本語を優先する
+const OFM_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ' + OSM_ATTR;
+function canUseWebGL() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+}
+function vectorBasemap(style) {
+  // 出典は customAttribution で固定する。部品の既定（スタイルから集める）だと、地図を切り替えたときに出典が消えずに残る
+  const layer = L.maplibreGL({ style: `https://tiles.openfreemap.org/styles/${style}`, attributionControl: { customAttribution: OFM_ATTR }, maxZoom: 19 });
+  layer.once('add', () => {
+    const gl = layer.getMaplibreMap();
+    gl.on('style.load', () => {
+      for (const l of gl.getStyle().layers) {
+        if (l.type === 'symbol' && gl.getLayoutProperty(l.id, 'text-field') !== undefined) {
+          gl.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ja'], ['get', 'name']]);
+        }
+      }
+    });
+  });
+  return layer;
+}
+const HAS_VECTOR = typeof L.maplibreGL === 'function' && canUseWebGL();  // 使えない端末では航空写真だけ出す
+// 地図は「やわらか」と「航空写真」（地理院）の 2 つだけ（2026-12-07 オーナー）。ライト／ダークどちらでも同じ地図
 const BASEMAPS = {
-  // OSM の色を CSS（.tiles-pale）で落とした地図。ピンの色が地図に埋もれないよう、初期値にする
-  'OSM 淡色': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: OSM_ATTR, className: 'tiles-pale',
-  }),
-  'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: OSM_ATTR,
-  }),
-  '地理院 淡色': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+  ...(HAS_VECTOR ? { 'やわらか': vectorBasemap('liberty') } : {}),
+  '航空写真': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', {
     maxNativeZoom: 18, maxZoom: 19, attribution: GSI_ATTR,
-  }),
-  '地理院 航空写真': L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', {
-    maxNativeZoom: 18, maxZoom: 19, attribution: GSI_ATTR,
-  }),
-  // OSM のタイルを CSS（.tiles-dark）で反転させたダーク地図。専用タイルは API キーが要るので使わない
-  'ダーク': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: OSM_ATTR, className: 'tiles-dark',
   }),
 };
 function savedBasemap() {
   try { return localStorage.getItem('map-basemap'); } catch (e) { return null; }
 }
-const osDark = () => !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-// 画面がダークになるのは、手動で「ダーク」にしたとき、または「自動」で OS がダークのとき
-function effectiveDark() { const m = currentMode(); return m === 'dark' || (m === 'auto' && osDark()); }
-function defaultBasemapName() { return effectiveDark() ? 'ダーク' : 'OSM 淡色'; }
-let currentBase = BASEMAPS[savedBasemap()] ? savedBasemap() : defaultBasemapName();
+// 選んだ地図は覚える。前の版で選んだ名前（OSM 淡色など）は無いので既定に戻る
+let currentBase = BASEMAPS[savedBasemap()] ? savedBasemap() : Object.keys(BASEMAPS)[0];
 BASEMAPS[currentBase].addTo(map);
 L.control.layers(BASEMAPS, null, { position: 'topright', collapsed: true }).addTo(map);
-let autoSwitching = false;
 map.on('baselayerchange', e => {
-  if (autoSwitching) return;  // 自動で切り替えたときは「自分で選んだ」ことにしない
   currentBase = e.name;
   try { localStorage.setItem('map-basemap', e.name); } catch (err) { /* 保存できなくても動く */ }
 });
-// 地図を自分で選んでいない間は、ライト／ダークに合わせて地図の初期値も切り替える
-function applyDefaultBasemap() {
-  if (savedBasemap()) return;
-  const name = defaultBasemapName();
-  if (name === currentBase) return;
-  autoSwitching = true;
-  map.removeLayer(BASEMAPS[currentBase]);
-  BASEMAPS[name].addTo(map);
-  currentBase = name;
-  autoSwitching = false;
-}
-if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyDefaultBasemap);
 L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
 // 拡大率 16 以上のときだけ、ピンの横に名前を出す（CSS が .labels-on を見て出し分ける）
@@ -201,14 +191,15 @@ document.addEventListener('palettechange', () => {
 function pinGlyph(pin) {
   return pin.tags && pin.tags.length ? Array.from(pin.tags[0])[0] : '';
 }
+// ピンの形：丸い頭と、離して置いた小さい正三角形の脚（JAIST の三角形。2026-12-07 オーナーが比較ページの案 B から選んだ）
 function pinIcon(color, glyph) {
   const center = glyph
-    ? `<circle cx="14" cy="13.5" r="8" fill="#fff"/><text x="14" y="17.6" text-anchor="middle" font-size="11.5" font-weight="700" fill="${color}" font-family="sans-serif">${escHtml(glyph)}</text>`
-    : `<circle cx="14" cy="13.5" r="4.5" fill="#fff"/>`;
+    ? `<circle cx="17" cy="15" r="8.6" fill="#fff"/><text x="17" y="15.3" text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${color}" font-family="sans-serif">${escHtml(glyph)}</text>`
+    : `<circle cx="17" cy="15" r="4.5" fill="#fff"/>`;
   return L.divIcon({
     className: 'pin-icon',
-    html: `<svg viewBox="0 0 28 38" width="34" height="46" aria-hidden="true"><path d="M14 1C7 1 1.5 6.4 1.5 13.2 1.5 22.5 14 37 14 37s12.5-14.5 12.5-23.8C26.5 6.4 21 1 14 1z" fill="${color}" stroke="#fff" stroke-width="2"/>${center}</svg>`,
-    iconSize: [34, 46], iconAnchor: [17, 45], popupAnchor: [0, -40], tooltipAnchor: [20, -26],
+    html: `<svg viewBox="0 0 34 46" width="34" height="46" aria-hidden="true"><circle cx="17" cy="15" r="13" fill="${color}" stroke="#fff" stroke-width="2.5"/>${center}<path d="M11 32 L23 32 L17 42.4 Z" fill="${color}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    iconSize: [34, 46], iconAnchor: [17, 44], popupAnchor: [0, -38], tooltipAnchor: [16, -28],
   });
 }
 
@@ -1152,12 +1143,6 @@ document.getElementById('filter-clear').addEventListener('click', () => {
 });
 document.getElementById('seg-mode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b) setMode(b.dataset.v);
-});
-// 自分で選んだ地図の種類をやめて、表示モードに合わせた地図に戻す
-document.getElementById('btn-basemap-auto').addEventListener('click', () => {
-  try { localStorage.removeItem('map-basemap'); } catch (e) { /* 消せなくても動く */ }
-  applyDefaultBasemap();
-  renderDisplaySettings();
 });
 
 const chatbotFab = document.getElementById('chatbot-fab');

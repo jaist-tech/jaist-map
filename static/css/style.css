@@ -258,8 +258,6 @@ header :focus-visible { outline-color: var(--hdr-c); }
 .leaflet-control-layers label { font-size: 0.82rem; line-height: 1.9; cursor: pointer; }
 .leaflet-control-scale-line { background: color-mix(in oklab, var(--b1) 80%, transparent); color: var(--bc); border-color: var(--muted); font-size: 0.7rem; }
 
-.tiles-pale { filter: saturate(0.4) contrast(0.92) brightness(1.04); }
-.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.7); }
 
 /* ピン（SVG） */
 .pin-icon { background: none; border: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35)); }
@@ -609,3 +607,142 @@ html { font-size: 17px; -webkit-text-size-adjust: 100%; }
 
 /* ダークで線が見えにくい件（2026-12-04）: 区切り線は 2:1、入力欄とボタンの枠は 3:1 以上のコントラストにする */
 input:not([type="checkbox"]):not([type="radio"]), select, textarea, button:not(.hdr-btn):not(.hdr-pill):not(.menu-toggle) { border-color: var(--line-strong); }
+
+/* JAISTデザインのヘッダーの三角形の模様：マップは右端に表示モードのボタンがあって重なるので、
+   空いている左端へ左右反転して移す（2026-12-07）。jaist-palette.css より後に効くよう html を足して強くする */
+html:root[data-palette="design"] header::after { right: auto; left: 0; width: min(300px, 28vw); transform: scaleX(-1); }
+
+/* 題字「JAIST MAP」：DIN に近い Barlow の極太で、少し大きく字の間を広げる（2026-12-07）。
+   jaist-palette.css の header h1 より後に効くよう html を足して強くする */
+html:root header .header-center {
+  font-family: "Barlow", var(--font-jaist, sans-serif);
+  font-size: 1.3rem; font-weight: 800; letter-spacing: 0.14em;
+  margin-right: -0.14em;    /* 最後の字の後ろの空きを消して真ん中に合わせる */
+  line-height: 1;
+}
+/* 題字の色（JAISTデザインのときだけ）：ライトもダークも JAIST BLUE（オーナーの希望で空色に寄せた。2026-12-07）。
+   白い帯の上では 2.4:1 で、大きい字の目安 3:1 に届かない。ロゴと同じ色の組み合わせなので題字に限って使う。
+   ほかの配色は帯が青いので白のまま */
+html:root[data-palette="design"] header .header-center { color: #00AFFF; }
+
+/* ============================================================================
+   一覧・設定の配置と余白（2026-12-07）
+   スマホ：1 列。タグは折り返す小さな札にして上に、ピンは区切り線のある行で下に。
+   PC（900px 以上）：下のタブを左の縦の列に移し、一覧は「タグ｜ピン」、設定は 2 列に並べる。
+   余白は 4・8・12・16・24px だけを使う。
+   ============================================================================ */
+
+/* ── 見出しの行（見出し＋右に小さいボタン） ── */
+.tab-panel .list-header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  margin-bottom: 12px;
+}
+.tab-panel .list-header h2 { margin: 0; }
+.tab-panel h2 .count {
+  display: inline-block; min-width: 1.6em; padding: 0 6px; margin-left: 6px;
+  border-radius: 999px; background: var(--b2); color: var(--muted);
+  font-size: 0.75rem; font-weight: 600; text-align: center; line-height: 1.5;
+}
+.tab-panel .btn-clear { margin: 0; padding: 4px 0; font-size: 0.75rem; font-weight: 600; }
+html:root[data-palette="design"] .tab-panel .list-header { border-bottom: 1px solid var(--bc); }
+html:root[data-palette="design"] .tab-panel .list-header h2 { border-bottom: none; }
+
+/* ── タグ：折り返す札 ── */
+.tab-panel .sidebar-search { margin-bottom: 12px; }
+.tab-panel .tag-list { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.tab-panel .tag-filter-btn {
+  width: auto; min-height: 36px; padding: 0 12px; gap: 6px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--b1);
+  font-size: 0.82rem;
+}
+.tab-panel .tag-filter-btn .dot { margin-right: 0; width: 8px; height: 8px; }
+.tab-panel .tag-count { margin-left: 2px; font-size: 0.75rem; opacity: 1; color: var(--muted); }
+.tab-panel .tag-filter-btn.active { background: var(--pb); border-color: var(--pb); color: var(--pc); }
+.tab-panel .tag-filter-btn.active .tag-count { color: inherit; opacity: 0.8; }
+.tab-panel .tag-filter-btn.active .dot { box-shadow: 0 0 0 2px var(--pc); }
+@media (hover: hover) { .tab-panel .tag-filter-btn:not(.active):hover { background: var(--hover); } }
+html:root[data-palette="design"] .tab-panel .tag-filter-btn { border-radius: var(--r-field); }
+
+/* ── ピン：区切り線のある行 ── */
+.tab-panel .pin-list { gap: 0; margin: 0 -8px; }
+.tab-panel .pin-list-item {
+  min-height: 48px; padding: 8px; gap: 10px;
+  border: none; border-radius: var(--r-field);
+  font-size: 0.9rem;
+  position: relative;
+}
+.tab-panel .pin-list-item + .pin-list-item::before {
+  content: ""; position: absolute; top: 0; left: 8px; right: 8px; border-top: 1px solid var(--line);
+}
+.tab-panel .pin-list-item .dot { margin-right: 0; }
+.tab-panel .pin-list-sub {
+  padding: 2px 8px; border-radius: 999px; background: var(--b2);
+  font-size: 0.75rem; color: var(--muted);
+}
+html:root[data-palette="design"] .tab-panel .pin-list-sub { border-radius: var(--r-field); }
+html:root[data-palette="design"] .tab-panel .pin-list-item { border: none; }
+.tab-panel .pin-list-empty { padding: 12px 8px; font-size: 0.82rem; }
+
+/* ── 設定：左に名前、右に値や操作 ── */
+.tab-panel .settings-section h3 { margin: 0 0 8px; }
+.tab-panel .settings-row { min-height: 48px; padding: 8px 0; gap: 12px; }
+.tab-panel .settings-label { min-width: 0; flex-shrink: 0; }
+.tab-panel .settings-row > :last-child:not(.settings-label) { margin-left: auto; }
+.tab-panel .settings-row > #set-login { margin-left: auto; }
+.tab-panel .settings-value { text-align: right; font-weight: 600; }
+.tab-panel .settings-hint { margin-top: 8px; line-height: 1.6; }
+.tab-panel .seg button { height: 36px; padding: 0 14px; }
+.tab-panel .perm-table th, .tab-panel .perm-table td { padding: 8px 6px; }
+.tab-panel .perm-table td:first-child { padding-left: 8px; line-height: 1.4; }
+.tab-panel .perm-table td:not(:first-child) { font-size: 0.9rem; }
+.perm-table .no { color: var(--muted); }
+
+/* ── スマホ：パネルの余白 ── */
+.tab-panel { padding: 12px 12px 24px; }
+.tab-panel .card { padding: 16px; margin-bottom: 12px; }
+
+/* ── PC：左に縦のタブ、中身は 2 列 ── */
+@media (min-width: 900px) {
+  :root { --rail-w: 88px; }
+  .map-container {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .map-container > header { grid-column: 1 / -1; }
+  .map-container > .main-content { grid-column: 2; grid-row: 2; }
+  #bottom-nav {
+    grid-column: 1; grid-row: 2;
+    height: auto; padding: 12px 0;
+    border-top: none; border-right: 1px solid var(--line);
+  }
+  #bottom-nav .nav-inner { flex-direction: column; height: auto; gap: 4px; max-width: none; }
+  #bottom-nav button { flex: none; height: 72px; gap: 4px; }
+  html:root[data-palette="design"] #bottom-nav button.active { box-shadow: inset 3px 0 0 var(--jb); }
+  #toast { bottom: 24px; }
+
+  .tab-panel { padding: 24px; }
+  .tab-panel > * { max-width: none; margin: 0; }
+  .tab-panel .card { margin-bottom: 0; padding: 20px 24px; }
+
+  /* 一覧：左にタグ（上に貼りつく）、右にピン */
+  .tab-list {
+    display: grid; align-content: start; align-items: start; justify-content: center; gap: 24px;
+    grid-template-columns: minmax(0, 320px) minmax(0, 640px);
+  }
+  .tab-list .tag-card { position: sticky; top: 0; }
+
+  /* 設定：2 列。権限の表は右の列に縦長に */
+  #tab-settings {
+    display: grid; align-content: start; align-items: start; justify-content: center; gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 440px));
+      }
+  #tab-settings .settings-section { grid-column: 1; margin-bottom: 0; }
+  #tab-settings .readonly-note { grid-column: 1 / -1; }
+  #tab-settings .perm-card { grid-column: 2; grid-row: 1 / span 2; }
+  #tab-settings:has(.readonly-note) .perm-card { grid-row: 2 / span 2; }
+  /* 公開版（readonly-note がある。アカウントと権限の表は隠れる）は 1 列 */
+  #tab-settings:has(.readonly-note) { grid-template-columns: minmax(0, 640px); }
+  /* 上の display: grid が hidden に勝たないように */
+  .tab-panel[hidden], #tab-settings[hidden] { display: none; }
+}

@@ -3,12 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>JAISTマップ</title>
+<title>JAIST MAP</title>
 <!-- 表示モードの保存値を、描画前に反映する（ちらつき防止） -->
 <script>try{var d=document.documentElement,m=localStorage.getItem('map-mode2');if(m!=='auto')d.setAttribute('data-mode',m==='dark'?'dark':'light')}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- 題字だけに使う書体（DIN に近い Barlow。ガイドラインの推奨は DIN Next だが無料で使えないので代わり）。題字の字だけ読み込む -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@800&text=JAISTMP%20&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="">
 <link rel="stylesheet" href="static/css/style.css">
 <link rel="stylesheet" href="static/css/jaist-palette.css">
 </head>
@@ -18,7 +21,7 @@
   <!-- Header（バスアプリ JAISTのりかえ と同じ作り：真ん中に名前、右に丸いアイコン） -->
   <header>
     <div class="header-side"></div>
-    <h1 class="header-center">JAISTマップ</h1>
+    <h1 class="header-center">JAIST MAP</h1>
     <div class="header-side header-right">
       <div class="mode-dropdown" id="mode-dropdown">
         <button type="button" class="hdr-pill" id="mode-btn" aria-label="表示モード" aria-haspopup="true" aria-expanded="false" aria-controls="mode-menu">
@@ -86,16 +89,20 @@
     </div>
 
     <!-- 一覧タブ（地図の上に重ねる） -->
-    <section id="tab-list" class="tab-panel" aria-label="一覧" hidden>
-      <div class="card">
-        <h2>ピン <span id="pin-count" class="count"></span></h2>
-        <div id="pin-list" class="pin-list"></div>
-      </div>
-      <div class="card">
-        <h2>タグで絞り込む</h2>
-        <input type="text" id="tag-search" placeholder="タグを探す" autocomplete="off" class="sidebar-search" aria-label="タグを探す">
-        <button id="btn-clear-tags" class="btn-clear" style="display:none">クリア</button>
+    <section id="tab-list" class="tab-panel tab-list" aria-label="一覧" hidden>
+      <div class="card tag-card">
+        <div class="list-header">
+          <h2>タグで絞り込む</h2>
+          <button id="btn-clear-tags" class="btn-clear" style="display:none">すべて外す</button>
+        </div>
+        <input type="search" id="tag-search" placeholder="タグを探す" autocomplete="off" class="sidebar-search" aria-label="タグを探す">
         <div id="tag-list" class="tag-list"></div>
+      </div>
+      <div class="card pin-card">
+        <div class="list-header">
+          <h2>ピン <span id="pin-count" class="count"></span></h2>
+        </div>
+        <div id="pin-list" class="pin-list"></div>
       </div>
     </section>
 
@@ -110,10 +117,11 @@
       </div>
       
       <div class="card settings-section account-card">
+      <h3>アカウント</h3>
       <div class="settings-row"><span class="settings-label">ユーザー名</span><span id="set-username" class="settings-value"></span></div>
       <div class="settings-row"><span class="settings-label">権限</span><span id="set-role" class="settings-value"></span></div>
       <div class="settings-row">
-        <span class="settings-label">アカウント</span>
+        <span class="settings-label">ログイン</span>
         <button type="button" id="set-login" onclick="doLogin()">ログイン</button>
         <button type="button" id="set-logout" onclick="doLogout()">ログアウト</button>
       </div>
@@ -126,11 +134,7 @@
           <button type="button" data-v="auto">自動</button><button type="button" data-v="light">ライト</button><button type="button" data-v="dark">ダーク</button>
         </div>
       </div>
-      <div class="settings-row">
-        <span class="settings-label">地図の種類</span>
-        <button type="button" id="btn-basemap-auto">表示モードに合わせる</button>
-      </div>
-      <div class="settings-hint">「自動」は端末の設定に従います。地図の種類は、地図の右上のボタンで選べます（選ぶと、その種類で固定されます）。</div>
+      <div class="settings-hint">「自動」は端末の設定に従います。地図の種類（やわらか／航空写真）は、地図の右上のボタンで選べます。</div>
     </div>
     <div class="card settings-section perm-card">
       <h3>権限</h3>
@@ -138,9 +142,9 @@
         <thead><tr><th>操作</th><th>ゲスト</th><th>ログイン中</th><th>管理者</th></tr></thead>
         <tbody>
           <tr><td>地図・ピン閲覧</td><td>○</td><td>○</td><td>○</td></tr>
-          <tr><td>URL・Plus Code から場所を取得</td><td>✗</td><td>○</td><td>○</td></tr>
-          <tr><td>ピン追加・編集</td><td>✗</td><td>○</td><td>○</td></tr>
-          <tr><td>ピン削除</td><td>✗</td><td>自分のみ</td><td>○</td></tr>
+          <tr><td>URL・Plus Code から場所を取得</td><td class="no">✗</td><td>○</td><td>○</td></tr>
+          <tr><td>ピン追加・編集</td><td class="no">✗</td><td>○</td><td>○</td></tr>
+          <tr><td>ピン削除</td><td class="no">✗</td><td>自分のみ</td><td>○</td></tr>
         </tbody>
       </table>
     </div>
@@ -240,6 +244,9 @@
 <div id="toast" aria-live="polite"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<!-- 「やわらか」地図（オープンフリーマップのベクトル地図）をリーフレットの上で描くための部品 -->
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js" integrity="sha384-LIxE/QjpJKC2A91yD40ZisdYtFbgAjl58jqpo9/MUZNgwhqsTfzwrTlqv6nDdzzB" crossorigin=""></script>
 <script>window.APP_BASE = "";</script>
 <script>window.MAP_READONLY = {"pinsUrl": "pins.json", "boardBase": "https://tech.jaist.ac.jp/board", "mainUrl": "https://tech.jaist.ac.jp/map/"};</script>
 <script src="static/js/app.js"></script>
