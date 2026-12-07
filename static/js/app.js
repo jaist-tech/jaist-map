@@ -42,20 +42,24 @@ const BUS_LABEL = 'バスアプリを開く';
 function busUrl(pin) { return BUS_APP_URL; }
 // 掲示板。ページを決めていないピンは「マップのピン/<ピンの名前>」へ飛ばす。
 // そのページがまだ無ければ、掲示板の側で「このページを作る」を出す（&create=1）
+// どちらもピンの ID（&pin=）を添える。掲示板はまず ID でページを探すので、
+// 掲示板でページを移したり、ピンの名前を変えたりしてもリンクが切れない
 const BOARD_BASE = RO ? RO.boardBase : '/board';
 const BOARD_DIR_FOR_PINS = 'マップのピン';
 function boardLink(pin) {
   const raw = (pin.board_path || '').trim();
   if (raw) {
     const path = raw.replace(/^[\/\s]+/, '');  // 「/」だけなら掲示板のいちばん上
-    return { url: `${BOARD_BASE}/board${path ? '?path=' + encodeURIComponent(path) : ''}`, label: '掲示板で見る' };
+    const pinQ = pin.id ? 'pin=' + encodeURIComponent(pin.id) : '';
+    const q = [path ? 'path=' + encodeURIComponent(path) : '', path ? pinQ : ''].filter(Boolean).join('&');
+    return { url: `${BOARD_BASE}/board${q ? '?' + q : ''}`, label: '掲示板で見る' };
   }
   // ページ名に使えない「/」「\」は全角に、「.」「..」だけの名前は ID にする
   let name = (pin.title || '').replace(/[\/\\]/g, '／').trim();
   if (!name || /^\.+$/.test(name)) name = pin.id;
   const path = `${BOARD_DIR_FOR_PINS}/${name}`;
   return {
-    url: `${BOARD_BASE}/board?path=${encodeURIComponent(path)}&create=1&title=${encodeURIComponent(pin.title || name)}`,
+    url: `${BOARD_BASE}/board?path=${encodeURIComponent(path)}&pin=${encodeURIComponent(pin.id)}&create=1&title=${encodeURIComponent(pin.title || name)}`,
     label: '掲示板で話す',
   };
 }
