@@ -5,6 +5,9 @@ const BASE = window.APP_BASE || '';
 // 見るだけの公開版（GitHub Pages）。tools/build_public.py が window.MAP_READONLY を書く。学内の版では null
 // { pinsUrl: ピンの JSON, boardBase: 掲示板の URL, mainUrl: 学内の版の URL }
 const RO = window.MAP_READONLY || null;
+// 言語（i18n.js）。読めなかったときも日本語のまま動くように
+const t = window.t || ((s, p) => p ? s.replace(/\{(\w+)\}/g, (m, k) => (k in p ? String(p[k]) : m)) : s);
+const LANG = window.LANG || 'ja';
 if (RO) document.documentElement.classList.add('readonly');
 
 // ── API helper ─────────────────────────────────────────
@@ -13,11 +16,11 @@ async function apiFetch(path, opts = {}) {
   let res;
   try {
     res = await fetch(BASE + path, {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Lang': LANG },  // サーバーのエラー文の言語
       ...opts,
     });
   } catch (e) {
-    const err = new Error('通信に失敗しました。接続を確認して、もう一度お試しください');
+    const err = new Error(t('通信に失敗しました。接続を確認して、もう一度お試しください'));
     err.network = true;
     throw err;
   }
@@ -25,9 +28,9 @@ async function apiFetch(path, opts = {}) {
   try { data = await res.json(); } catch (e) { /* 502 のページや認証切れなど、JSON でない応答 */ }
   if (!res.ok) {
     throw new Error((data && data.error)
-      || (res.status === 401 ? 'ログインが切れました。もう一度ログインしてください' : `サーバーでエラーが起きました（${res.status}）`));
+      || (res.status === 401 ? t('ログインが切れました。もう一度ログインしてください') : t('サーバーでエラーが起きました（{status}）', { status: res.status })));
   }
-  if (data === null) throw new Error('サーバーの応答を読み取れませんでした');
+  if (data === null) throw new Error(t('サーバーの応答を読み取れませんでした'));
   return data;
 }
 
@@ -38,7 +41,7 @@ const CHATBOT_URL = '';
 // 目的地を渡せるようになったら busUrl(pin) で pin.lat / pin.lng を付ける
 const BUS_APP_URL = 'https://jaist-tech.github.io/dx-timetable/';
 // いまはトップを開くだけなので、ボタンの文言もそれに合わせる。目的地を渡せるようになったら '🚌' なしの「バスで行く」に戻す
-const BUS_LABEL = 'バスアプリを開く';
+const BUS_LABEL = t('バスアプリを開く');
 function busUrl(pin) { return BUS_APP_URL; }
 // 掲示板。ページを決めていないピンは「マップのピン/<ピンの名前>」へ飛ばす。
 // そのページがまだ無ければ、掲示板の側で「このページを作る」を出す（&create=1）
@@ -52,7 +55,7 @@ function boardLink(pin) {
     const path = raw.replace(/^[\/\s]+/, '');  // 「/」だけなら掲示板のいちばん上
     const pinQ = pin.id ? 'pin=' + encodeURIComponent(pin.id) : '';
     const q = [path ? 'path=' + encodeURIComponent(path) : '', path ? pinQ : ''].filter(Boolean).join('&');
-    return { url: `${BOARD_BASE}/board${q ? '?' + q : ''}`, label: '掲示板で見る' };
+    return { url: `${BOARD_BASE}/board${q ? '?' + q : ''}`, label: t('掲示板で見る') };
   }
   // ページ名に使えない「/」「\」は全角に、「.」「..」だけの名前は ID にする
   let name = (pin.title || '').replace(/[\/\\]/g, '／').trim();
@@ -60,7 +63,7 @@ function boardLink(pin) {
   const path = `${BOARD_DIR_FOR_PINS}/${name}`;
   return {
     url: `${BOARD_BASE}/board?path=${encodeURIComponent(path)}&pin=${encodeURIComponent(pin.id)}&create=1&title=${encodeURIComponent(pin.title || name)}`,
-    label: '掲示板で話す',
+    label: t('掲示板で話す'),
   };
 }
 
@@ -76,7 +79,7 @@ function setMode(v) {
   renderDisplaySettings();
 }
 function renderDisplaySettings() {
-  [['seg-mode', currentMode()]].forEach(([id, cur]) => {
+  [['seg-mode', currentMode()], ['seg-lang', LANG]].forEach(([id, cur]) => {
     document.querySelectorAll(`#${id} button`).forEach(b => {
       const on = b.dataset.v === cur;
       b.classList.toggle('on', on);
@@ -112,8 +115,8 @@ const map = L.map('map', { zoomControl: true }).setView(startView.center, startV
 
 // 地図の種類。選んだものは localStorage に覚える（OS がダークで未選択ならダーク地図）
 const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>';
-// 「やわらか」：オープンフリーマップのベクトル地図（キー・回数制限なし）。地名は日本語を優先する
+const GSI_ATTR = `<a href="https://maps.gsi.go.jp/development/ichiran.html">${t('国土地理院')}</a>`;
+// 「やわらか」：オープンフリーマップのベクトル地図（キー・回数制限なし）。地名は画面の言語を優先する
 const OFM_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ' + OSM_ATTR;
 function canUseWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
@@ -126,7 +129,9 @@ function vectorBasemap(style) {
     gl.on('style.load', () => {
       for (const l of gl.getStyle().layers) {
         if (l.type === 'symbol' && gl.getLayoutProperty(l.id, 'text-field') !== undefined) {
-          gl.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ja'], ['get', 'name']]);
+          gl.setLayoutProperty(l.id, 'text-field', LANG === 'en'
+            ? ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']]
+            : ['coalesce', ['get', 'name:ja'], ['get', 'name']]);
         }
       }
     });
@@ -145,12 +150,13 @@ function savedBasemap() {
   try { return localStorage.getItem('map-basemap'); } catch (e) { return null; }
 }
 // 選んだ地図は覚える。前の版で選んだ名前（OSM 淡色など）は無いので既定に戻る
+// 覚えるのは日本語の名前（言語を変えても同じ地図のまま）。切り替えのボタンには訳した名前を出す
 let currentBase = BASEMAPS[savedBasemap()] ? savedBasemap() : Object.keys(BASEMAPS)[0];
 BASEMAPS[currentBase].addTo(map);
-L.control.layers(BASEMAPS, null, { position: 'topright', collapsed: true }).addTo(map);
+L.control.layers(Object.fromEntries(Object.entries(BASEMAPS).map(([k, v]) => [t(k), v])), null, { position: 'topright', collapsed: true }).addTo(map);
 map.on('baselayerchange', e => {
-  currentBase = e.name;
-  try { localStorage.setItem('map-basemap', e.name); } catch (err) { /* 保存できなくても動く */ }
+  currentBase = Object.keys(BASEMAPS).find(k => t(k) === e.name) || e.name;
+  try { localStorage.setItem('map-basemap', currentBase); } catch (err) { /* 保存できなくても動く */ }
 });
 L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
@@ -214,7 +220,7 @@ const LocateControl = L.Control.extend({
   onAdd() {
     const bar = L.DomUtil.create('div', 'leaflet-bar');
     const a = L.DomUtil.create('a', 'locate-btn', bar);
-    a.href = '#'; a.title = '現在地'; a.setAttribute('role', 'button'); a.setAttribute('aria-label', '現在地');
+    a.href = '#'; a.title = t('現在地'); a.setAttribute('role', 'button'); a.setAttribute('aria-label', t('現在地'));
     a.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>';
     L.DomEvent.on(a, 'click', e => { L.DomEvent.stop(e); map.locate({ enableHighAccuracy: true }); });
     return bar;
@@ -232,7 +238,7 @@ map.on('locationfound', e => {
   }
   map.setView(e.latlng, Math.max(map.getZoom(), 16));
 });
-map.on('locationerror', () => toast('現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。'));
+map.on('locationerror', () => toast(t('現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。')));
 
 // ── Header ─────────────────────────────────────────────
 function updateHeader() {
@@ -249,7 +255,7 @@ function doLogin()  { location.href = BASE + '/auth/login'; }
 // 右下の「＋」。ゲストにも出して、押したらログインが必要なことを伝える
 function addPinClicked() {
   if (!currentUser || currentUser.role === 'guest') {
-    toast('ピンの追加にはログインが必要です。右上の人のマークからどうぞ');
+    toast(t('ピンの追加にはログインが必要です。右上の人のマークからどうぞ'));
     return;
   }
   showModal();
@@ -285,11 +291,11 @@ document.getElementById('bottom-nav').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b) switchTab(b.dataset.tab);
 });
 
-const ROLE_LABEL = { guest: 'ゲスト', auth: 'ログイン中', admin: '管理者' };
+const ROLE_LABEL = { guest: t('ゲスト'), auth: t('ログイン中'), admin: t('管理者') };
 function fillSettings() {
   const role = currentUser ? currentUser.role : 'guest';
   const isGuest = role === 'guest';
-  const username = currentUser && !isGuest ? currentUser.username : '（未ログイン）';
+  const username = currentUser && !isGuest ? currentUser.username : t('（未ログイン）');
   document.getElementById('set-username').textContent = username;
   document.getElementById('set-role').textContent = ROLE_LABEL[role] || role;
   document.getElementById('set-login').style.display = isGuest ? '' : 'none';
@@ -350,7 +356,7 @@ function renderTagSidebar() {
   if (!filtered.length) {
     const p = document.createElement('p');
     p.className = 'pin-list-empty';
-    p.textContent = 'タグなし';
+    p.textContent = t('タグなし');
     container.appendChild(p);
     document.getElementById('btn-clear-tags').style.display = 'none';
     return;
@@ -407,10 +413,10 @@ function renderFilterBar() {
   const bar = document.getElementById('filter-bar');
   if (!activeTags.size && !pinSearchText) { bar.hidden = true; return; }
   const parts = [];
-  if (activeTags.size) parts.push(`タグ: ${[...activeTags].join('・')}`);
-  if (pinSearchText) parts.push(`検索: 「${pinSearchText}」`);
+  if (activeTags.size) parts.push(t('タグ: {tags}', { tags: [...activeTags].join(LANG === 'en' ? ', ' : '・') }));
+  if (pinSearchText) parts.push(t('検索: 「{q}」', { q: pinSearchText }));
   document.getElementById('filter-text').textContent =
-    `絞り込み中　${parts.join('　')}（${visiblePins().length} / ${allPins.length} 件）`;
+    t('絞り込み中　{parts}（{n} / {all} 件）', { parts: parts.join(LANG === 'en' ? ' · ' : '　'), n: visiblePins().length, all: allPins.length });
   bar.hidden = false;
 }
 
@@ -423,7 +429,7 @@ function renderPinList() {
   if (!pins.length) {
     const p = document.createElement('p');
     p.className = 'pin-list-empty';
-    p.textContent = '該当するピンなし';
+    p.textContent = t('該当するピンなし');
     c.appendChild(p);
     return;
   }
@@ -541,9 +547,9 @@ async function copyPinLink(pin) {
   const url = pinUrl(pin.id);
   try {
     await navigator.clipboard.writeText(url);
-    toast('リンクをコピーしました');
+    toast(t('リンクをコピーしました'));
   } catch (e) {
-    window.prompt('リンクをコピーしてください', url);
+    window.prompt(t('リンクをコピーしてください'), url);
   }
 }
 
@@ -580,7 +586,7 @@ function renderSearchResults() {
     const d = document.createElement('div');
     d.className = 'search-empty';
     d.setAttribute('role', 'presentation');
-    d.textContent = '該当するピンなし';
+    d.textContent = t('該当するピンなし');
     searchResults.appendChild(d);
   }
   searchShown = hits.slice(0, 6);
@@ -612,7 +618,7 @@ function renderSearchResults() {
     const more = document.createElement('div');
     more.className = 'search-empty';
     more.setAttribute('role', 'presentation');
-    more.textContent = `ほか ${hits.length - searchShown.length} 件（言葉を足して絞り込んでください）`;
+    more.textContent = t('ほか {n} 件（言葉を足して絞り込んでください）', { n: hits.length - searchShown.length });
     searchResults.appendChild(more);
   }
   searchResults.hidden = false;
@@ -629,7 +635,7 @@ function chooseSearchHit(pin) {
   if (activeTags.size && !pin.tags.some(t => activeTags.has(t))) {
     activeTags.clear();
     renderTagSidebar();
-    toast('このピンが見えるよう、タグの絞り込みを解除しました');
+    toast(t('このピンが見えるよう、タグの絞り込みを解除しました'));
   }
   renderAllMarkers();
   focusPin(pin.id);
@@ -720,7 +726,7 @@ function buildPopup(pin) {
   const meta = document.createElement('div');
   meta.className = 'popup-meta';
   const date = (pin.created_at || '').slice(0, 10);
-  meta.textContent = pin.created_by ? `登録者 ${pin.created_by}・${date}` : `登録 ${date}`;  // 公開版は登録者を出さない
+  meta.textContent = pin.created_by ? t('登録者 {by}・{date}', { by: pin.created_by, date }) : t('登録 {date}', { date });  // 公開版は登録者を出さない
   el.appendChild(meta);
 
   const links = document.createElement('div');
@@ -736,7 +742,7 @@ function buildPopup(pin) {
   const share = document.createElement('button');
   share.type = 'button';
   share.className = 'popup-link-btn';
-  share.textContent = 'リンクをコピー';
+  share.textContent = t('リンクをコピー');
   share.addEventListener('click', () => copyPinLink(pin));
   links.appendChild(share);
   el.appendChild(links);
@@ -758,9 +764,9 @@ function buildPopup(pin) {
   board.querySelector('span').textContent = bl.label;
   if (RO) {
     const note = document.createElement('small');
-    note.textContent = '学内のみ';
+    note.textContent = t('学内のみ');
     board.appendChild(note);
-    board.title = '掲示板は JAIST の学内ネットワークからだけ開けます';
+    board.title = t('掲示板は JAIST の学内ネットワークからだけ開けます');
   }
 
   const btns = document.createElement('div');
@@ -773,7 +779,7 @@ function buildPopup(pin) {
     const details = document.createElement('details');
     details.className = 'popup-edit-log';
     const summary = document.createElement('summary');
-    summary.textContent = `編集履歴 (${pin.edit_log.length})`;
+    summary.textContent = t('編集履歴 ({n})', { n: pin.edit_log.length });
     details.appendChild(summary);
     pin.edit_log.forEach(e => {
       const d = document.createElement('div');
@@ -794,14 +800,14 @@ function buildPopup(pin) {
     if (isAuth) {
       const editBtn = document.createElement('button');
       editBtn.className = 'popup-btn-edit';
-      editBtn.textContent = '編集';
+      editBtn.textContent = t('編集');
       editBtn.addEventListener('click', () => { markers[pin.id]?.closePopup(); closeSheet(); showEditModal(pin); });
       actions.appendChild(editBtn);
     }
     if (canDelete) {
       const delBtn = document.createElement('button');
       delBtn.className = 'popup-btn-delete';
-      delBtn.textContent = '削除';
+      delBtn.textContent = t('削除');
       delBtn.addEventListener('click', () => deletePin(pin.id));
       actions.appendChild(delBtn);
     }
@@ -823,7 +829,7 @@ function safeHttpUrl(u) {
 // ── Delete ─────────────────────────────────────────────
 let deleting = false;
 async function deletePin(pinId) {
-  if (deleting || !confirm('このピンを削除しますか？')) return;
+  if (deleting || !confirm(t('このピンを削除しますか？'))) return;
   deleting = true;
   try {
     await apiFetch(`/api/pins/${pinId}`, { method: 'DELETE' });
@@ -833,7 +839,7 @@ async function deletePin(pinId) {
     renderTagSidebar();
     renderAllMarkers();
   } catch (e) {
-    toast(e.message || '削除に失敗しました');
+    toast(e.message || t('削除に失敗しました'));
   } finally {
     deleting = false;
   }
@@ -843,8 +849,8 @@ async function deletePin(pinId) {
 function showModal() {
   if (pickMarker) return;  // 場所を選んでいる最中は、追加モーダルを重ねて開かない
   editingPinId = null;
-  document.getElementById('modal-title').textContent = 'ピンを追加';
-  document.getElementById('modal-submit-btn').textContent = '追加';
+  document.getElementById('modal-title').textContent = t('ピンを追加');
+  document.getElementById('modal-submit-btn').textContent = t('追加');
   modalTags = [];
   ['input-url','input-lat','input-lng','input-title','input-description','input-tag','input-board-path','input-pluscode']
     .forEach(id => { document.getElementById(id).value = ''; });
@@ -861,8 +867,8 @@ window.showModal = showModal;
 
 function showEditModal(pin) {
   editingPinId = pin.id;
-  document.getElementById('modal-title').textContent = 'ピンを編集';
-  document.getElementById('modal-submit-btn').textContent = '保存';
+  document.getElementById('modal-title').textContent = t('ピンを編集');
+  document.getElementById('modal-submit-btn').textContent = t('保存');
   modalTags = [...(pin.tags || [])];
   document.getElementById('input-url').value = pin.google_maps_url || '';
   document.getElementById('input-lat').value = pin.lat;
@@ -874,7 +880,7 @@ function showEditModal(pin) {
   document.getElementById('input-pluscode').value = '';
   document.getElementById('pluscode-row').style.display = 'none';
   const disp = document.getElementById('coord-display');
-  disp.textContent = `緯度 ${pin.lat}、経度 ${pin.lng}`;
+  disp.textContent = t('緯度 {lat}、経度 {lng}', { lat: pin.lat, lng: pin.lng });
   disp.style.display = '';
   document.getElementById('modal-error').style.display = 'none';
   document.getElementById('tag-suggestions').style.display = 'none';
@@ -898,7 +904,7 @@ async function resolveUrl() {
   const url = document.getElementById('input-url').value.trim();
   if (!url) return;
   const btns = document.querySelectorAll('.url-row button');
-  btns.forEach(b => { b.textContent = '取得中…'; b.disabled = true; });
+  btns.forEach(b => { b.textContent = t('取得中…'); b.disabled = true; });
   try {
     const data = await apiFetch('/api/resolve-url', {
       method: 'POST',
@@ -907,18 +913,18 @@ async function resolveUrl() {
     if (data.lat != null) {
       setResolvedCoords(data.lat, data.lng);
     } else {
-      throw new Error('座標を取得できませんでした。URLを確認してください。');
+      throw new Error(t('座標を取得できませんでした。URLを確認してください。'));
     }
   } catch (e) {
     if (e.network) {
       showModalError(e.message);  // 通信の失敗には、Plus Code の案内は付けない
     } else {
-      showModalError(`${e.message.replace(/。$/, '')}。もしくは Google Maps アプリから Plus Code を打ち込んでください`);
+      showModalError(t('{msg}。もしくは Google Maps アプリから Plus Code を打ち込んでください', { msg: e.message.replace(/[。.]$/, '') }));
       document.getElementById('pluscode-row').style.display = '';
       document.getElementById('input-pluscode').focus();
     }
   } finally {
-    btns.forEach(b => { b.textContent = '座標を取得'; b.disabled = false; });
+    btns.forEach(b => { b.textContent = t('座標を取得'); b.disabled = false; });
   }
 }
 window.resolveUrl = resolveUrl;
@@ -927,7 +933,7 @@ async function resolvePlusCode() {
   const code = document.getElementById('input-pluscode').value.trim();
   if (!code) return;
   const btns = document.querySelectorAll('.url-row button');
-  btns.forEach(b => { b.textContent = '取得中…'; b.disabled = true; });
+  btns.forEach(b => { b.textContent = t('取得中…'); b.disabled = true; });
   try {
     const data = await apiFetch('/api/resolve-pluscode', {
       method: 'POST',
@@ -936,12 +942,12 @@ async function resolvePlusCode() {
     if (data.lat != null) {
       setResolvedCoords(data.lat, data.lng);
     } else {
-      showModalError('座標を取得できませんでした');
+      showModalError(t('座標を取得できませんでした'));
     }
   } catch (e) {
     showModalError(e.message);
   } finally {
-    btns.forEach(b => { b.textContent = '座標を取得'; b.disabled = false; });
+    btns.forEach(b => { b.textContent = t('座標を取得'); b.disabled = false; });
   }
 }
 window.resolvePlusCode = resolvePlusCode;
@@ -991,7 +997,7 @@ function setResolvedCoords(lat, lng) {
   document.getElementById('input-lat').value = lat;
   document.getElementById('input-lng').value = lng;
   const d = document.getElementById('coord-display');
-  d.textContent = `緯度 ${lat}、経度 ${lng}`;
+  d.textContent = t('緯度 {lat}、経度 {lng}', { lat, lng });
   d.style.display = '';
   showModalError('');
 }
@@ -1002,8 +1008,8 @@ async function submitPin() {
   const lat = document.getElementById('input-lat').value;
   const lng = document.getElementById('input-lng').value;
   const title = document.getElementById('input-title').value.trim();
-  if (!lat || !lng) { showModalError('座標を取得してください'); return; }
-  if (!title)       { showModalError('タイトルを入力してください'); return; }
+  if (!lat || !lng) { showModalError(t('座標を取得してください')); return; }
+  if (!title)       { showModalError(t('タイトルを入力してください')); return; }
 
   const body = {
     lat: parseFloat(lat), lng: parseFloat(lng), title,
@@ -1017,7 +1023,7 @@ async function submitPin() {
   const label = btn.textContent;
   submitting = true;
   btn.disabled = true;
-  btn.textContent = '保存中…';
+  btn.textContent = t('保存中…');
   try {
     let data;
     if (editingPinId) {
@@ -1032,7 +1038,7 @@ async function submitPin() {
     // 絞り込みで隠れてしまうなら、絞り込みを解いて見えるようにする
     if (!visiblePins().some(p => p.id === data.id)) {
       clearFilters();
-      toast('保存したピンが見えるよう、絞り込みを解除しました');
+      toast(t('保存したピンが見えるよう、絞り込みを解除しました'));
     }
     renderTagSidebar();
     renderAllMarkers();
@@ -1092,7 +1098,7 @@ inputTag.addEventListener('blur', () => { setTimeout(() => { suggestionsEl.style
 const MAX_TAGS = 10;  // サーバーの上限（backend/app.py の MAX_TAGS）と同じ
 function addModalTag(tag) {
   if (!tag || modalTags.includes(tag)) { inputTag.value = ''; return; }
-  if (modalTags.length >= MAX_TAGS) { showModalError(`タグは ${MAX_TAGS} 個までです`); return; }
+  if (modalTags.length >= MAX_TAGS) { showModalError(t('タグは {n} 個までです', { n: MAX_TAGS })); return; }
   modalTags.push(tag);
   inputTag.value = '';
   suggestionsEl.style.display = 'none';
@@ -1111,7 +1117,7 @@ function renderModalChips() {
     rm.type = 'button';
     rm.className = 'chip-remove';
     rm.textContent = '×';
-    rm.setAttribute('aria-label', `タグ ${tag} を削除`);
+    rm.setAttribute('aria-label', t('タグ {tag} を削除', { tag }));
     rm.addEventListener('click', () => removeModalTag(tag));
     chip.appendChild(rm);
     c.appendChild(chip);
@@ -1148,6 +1154,9 @@ document.getElementById('filter-clear').addEventListener('click', () => {
 document.getElementById('seg-mode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b) setMode(b.dataset.v);
 });
+document.getElementById('seg-lang').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b && window.setLang) window.setLang(b.dataset.v);
+});
 
 const chatbotFab = document.getElementById('chatbot-fab');
 if (CHATBOT_URL) {
@@ -1157,7 +1166,7 @@ if (CHATBOT_URL) {
   chatbotFab.href = '#';
   chatbotFab.removeAttribute('target');
   chatbotFab.classList.add('is-preview');
-  chatbotFab.addEventListener('click', e => { e.preventDefault(); toast('チャットボットは準備中です'); });
+  chatbotFab.addEventListener('click', e => { e.preventDefault(); toast(t('チャットボットは準備中です')); });
 }
 
 // ── Init (must be last) ────────────────────────────────
@@ -1165,8 +1174,8 @@ if (CHATBOT_URL) {
 async function loadReadonly() {
   let res;
   try { res = await fetch(`${RO.pinsUrl}?t=${Date.now()}`, { cache: 'no-store' }); }
-  catch (e) { throw new Error('通信に失敗しました。接続を確認して、もう一度お試しください'); }
-  if (!res.ok) throw new Error(`ピンを読み込めませんでした（${res.status}）`);
+  catch (e) { throw new Error(t('通信に失敗しました。接続を確認して、もう一度お試しください')); }
+  if (!res.ok) throw new Error(t('ピンを読み込めませんでした（{status}）', { status: res.status }));
   const pins = await res.json();
   const tags = [...new Set(pins.flatMap(p => p.tags || []))].sort();
   return [{ role: 'guest', username: '' }, pins, tags];
@@ -1196,7 +1205,7 @@ async function init() {
   const wanted = new URLSearchParams(location.search).get('pin');
   if (wanted) {
     if (markers[wanted]) openPin(wanted);
-    else { toast('このピンは見つかりません（削除された可能性があります）'); syncUrl(); }
+    else { toast(t('このピンは見つかりません（削除された可能性があります）')); syncUrl(); }
   } else {
     showAddPinHint();
   }
@@ -1210,7 +1219,7 @@ function showAddPinHint() {
     localStorage.setItem('map-hint-addpin', '1');
   } catch (e) { return; }  // 覚えておけないと毎回出てしまうので出さない
   const touch = window.matchMedia('(pointer: coarse)').matches;
-  toast(`地図を${touch ? '長押し' : '右クリック'}するか、「＋」ボタンから、ピンを追加できます`, 10000);
+  toast(touch ? t('地図を長押しするか、「＋」ボタンから、ピンを追加できます') : t('地図を右クリックするか、「＋」ボタンから、ピンを追加できます'), 10000);
 }
 
 init();

@@ -746,3 +746,7 @@ html:root[data-palette="design"] .tab-panel .pin-list-item { border: none; }
   /* 上の display: grid が hidden に勝たないように */
   .tab-panel[hidden], #tab-settings[hidden] { display: none; }
 }
+
+/* 言語で出し分ける文（i18n.js が <html lang> を決める） */
+html[lang="en"] [data-only="ja"], html:not([lang="en"]) [data-only="en"] { display: none !important; }
+.lang-btn { font-size: 0.78rem; font-weight: 600; }
