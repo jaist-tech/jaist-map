@@ -77,7 +77,7 @@ header {
 .hdr-btn {
   width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: none; color: #fff; opacity: 0.8;
+  background: none; color: var(--hdr-c); opacity: 0.8;  /* 白固定だと白いヘッダーで人のマークが消える */
 }
 .hdr-pill {
   height: 28px; padding: 4px 10px; border: none; border-radius: 12px;
@@ -517,6 +517,9 @@ button {
 }
 .tag-suggestion-item { padding: 6px 10px; cursor: pointer; font-size: 0.85rem; }
 .tag-suggestion-item:hover { background: var(--hover); }
+.tag-existing { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 96px; overflow-y: auto; }
+.tag-existing-item { height: auto; padding: 3px 10px; font-size: 0.8rem; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--b1); color: var(--bc); cursor: pointer; }
+.tag-existing-item:hover { background: var(--hover); }
 
 .error-message { color: var(--err-t); font-size: 0.82rem; margin-top: 8px; }
 

@@ -37,12 +37,15 @@ async function apiFetch(path, opts = {}) {
 // ── 外部リンク（差し替えはここだけ） ──────────────────
 // チャットボットはまだ無い。URL が決まったら CHATBOT_URL に入れるだけで、ボタンがそのリンクになる（空のうちは「準備中」と出る）
 const CHATBOT_URL = '';
-// バスアプリ（dx-timetable）。いまは URL 引数を受けないのでトップを開く。
-// 目的地を渡せるようになったら busUrl(pin) で pin.lat / pin.lng を付ける
-const BUS_APP_URL = 'https://jaist-tech.github.io/dx-timetable/';
-// いまはトップを開くだけなので、ボタンの文言もそれに合わせる。目的地を渡せるようになったら '🚌' なしの「バスで行く」に戻す
-const BUS_LABEL = t('バスアプリを開く');
-function busUrl(pin) { return BUS_APP_URL; }
+// 乗り換え検索（JAISTのりかえ の route.html）。ピンを行き先にして開く。出発地は JAIST（向こうの画面で変えられる）。
+// URL の約束は dx-timetable の docs/map-integration.md（to=緯度,経度・toName・pin）。現在地はのりかえ側で端末から取る
+const BUS_APP_URL = 'https://jaist-tech.github.io/dx-timetable/route.html';
+// 鉄道（IR・石川線）も含むので「バス」でなく「乗り換え検索」
+const BUS_LABEL = t('乗り換え検索');
+function busUrl(pin) {
+  const q = new URLSearchParams({ to: `${pin.lat},${pin.lng}`, toName: pin.title || '', pin: pin.id || '' });
+  return `${BUS_APP_URL}?${q}`;
+}
 // 掲示板。ページを決めていないピンは「マップのピン/<ピンの名前>」へ飛ばす。
 // そのページがまだ無ければ、掲示板の側で「このページを作る」を出す（&create=1）
 // どちらもピンの ID（&pin=）を添える。掲示板はまず ID でページを探すので、
@@ -1122,6 +1125,22 @@ function renderModalChips() {
     chip.appendChild(rm);
     c.appendChild(chip);
   });
+  renderExistingTags();
+}
+// 今あるタグを並べて、押すだけで付けられるようにする（打たなくても選べる）
+function renderExistingTags() {
+  const box = document.getElementById('tag-existing');
+  box.innerHTML = '';
+  const rest = allTags.filter(tag => !modalTags.includes(tag));
+  rest.forEach(tag => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tag-existing-item';
+    b.textContent = '+ ' + tag;
+    b.addEventListener('click', () => addModalTag(tag));
+    box.appendChild(b);
+  });
+  box.style.display = rest.length ? '' : 'none';
 }
 
 // ── Utility ────────────────────────────────────────────

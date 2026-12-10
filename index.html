@@ -239,12 +239,13 @@
         <input type="text" id="input-tag" placeholder="タグを入力して Enter" autocomplete="off" maxlength="30" data-i18n-attr="placeholder">
       </div>
       <div id="tag-suggestions" class="tag-suggestions" style="display:none"></div>
+      <div id="tag-existing" class="tag-existing" aria-label="今あるタグから選ぶ" data-i18n-attr="aria-label"></div>
     </div>
 
     <div class="form-group">
       <label for="input-board-path" data-i18n>掲示板のページ <span class="optional" data-i18n>(任意)</span></label>
-      <input type="text" id="input-board-path" placeholder="例: places/jaist" autocomplete="off" data-i18n-attr="placeholder">
-      <div class="form-hint" data-i18n>掲示板のページの場所を入れると、このピンから口コミのページへ飛べます</div>
+      <input type="text" id="input-board-path" placeholder="例: お役立ち情報/学外情報/食事処/定食/北野食堂" autocomplete="off" data-i18n-attr="placeholder">
+      <div class="form-hint" data-i18n>掲示板のページの場所を入れると、このピンから口コミのページへ飛べます。空のままなら、ピンの「掲示板で話す」から掲示板でページを作るときに、置くフォルダを選べます</div>
     </div>
 
     <div id="modal-error" class="error-message" style="display:none"></div>
